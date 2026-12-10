@@ -1,5 +1,5 @@
 // Offline cache – aplikácia funguje aj bez internetu po prvom otvorení.
-const VERSION = 'skener-v1';
+const VERSION = 'skener-v2';
 const ASSETS = [
   './', 'index.html', 'css/app.css',
   'js/app.js', 'js/scan.js', 'js/db.js', 'js/export.js',

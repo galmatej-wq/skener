@@ -118,7 +118,8 @@ export function canShareFiles(files) {
 }
 
 export async function shareFiles(files) {
-  await navigator.share({ files, title: files[0].name });
+  // Iba súbory, bez nadpisu/textu – niektoré Android aplikácie inak zdieľanie odmietnu.
+  await navigator.share({ files });
 }
 
 export async function downloadFiles(files) {

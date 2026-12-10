@@ -625,7 +625,12 @@ async function buildExport() {
 async function doShare() {
   if (!state.exportFiles) return;
   try { await shareFiles(state.exportFiles); }
-  catch (err) { if (err && err.name !== 'AbortError') { console.error(err); toast('Zdieľanie zlyhalo'); } }
+  catch (err) {
+    if (err && err.name === 'AbortError') return; // používateľ zavrel ponuku
+    console.error(err);
+    const detail = err ? `${err.name || ''}${err.message ? ': ' + err.message : ''}` : 'neznáma chyba';
+    toast(`Zdieľanie zlyhalo (${detail}). Použite Stiahnuť a zdieľajte súbor zo Stiahnutých.`, 9000);
+  }
 }
 
 async function doDownload() {
