@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14181f">
+  <title>Skener</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- skryté vstupy pre fotoaparát a galériu -->
+  <input id="inCamera" type="file" accept="image/*" capture="environment" hidden>
+  <input id="inGallery" type="file" accept="image/*" multiple hidden>
+
+  <!-- DOMOV -->
+  <section id="scrHome" class="screen active">
+    <header class="bar">
+      <h1>Skener</h1>
+      <span id="cvStatus" class="status">Načítavam…</span>
+    </header>
+    <div class="home-actions">
+      <button class="big primary" data-act="newCamera">
+        <svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9Zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>
+        Odfotiť dokument
+      </button>
+      <button class="big" data-act="newGallery">
+        <svg viewBox="0 0 24 24"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm0 2v10.6l3.5-3.5 3 3 4.5-4.5 3 3V5H5Zm3.5 1.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z"/></svg>
+        Z galérie
+      </button>
+    </div>
+    <h2 class="section-title">Posledné dokumenty <small>uchovávajú sa 30 dní</small></h2>
+    <ul id="docList" class="doc-list"></ul>
+    <p id="emptyHint" class="empty">Zatiaľ žiadne skeny.</p>
+  </section>
+
+  <!-- OREZANIE -->
+  <section id="scrCrop" class="screen dark">
+    <header class="bar">
+      <button class="icon" data-act="cropCancel" aria-label="Zrušiť">✕</button>
+      <h1>Orezanie</h1>
+      <span class="spacer"></span>
+    </header>
+    <div id="cropWrap" class="canvas-wrap">
+      <canvas id="cropCanvas"></canvas>
+      <canvas id="loupe" class="loupe" width="240" height="240"></canvas>
+    </div>
+    <p id="cropHint" class="hint">Potiahnite rohy alebo strany na okraje dokumentu</p>
+    <footer class="toolbar">
+      <button data-act="cropAuto"><span class="ti">⌖</span>Automaticky</button>
+      <button data-act="cropFull"><span class="ti">⛶</span>Celá fotka</button>
+      <button data-act="cropRotate"><span class="ti">↻</span>Otočiť</button>
+      <button class="primary" data-act="cropNext"><span class="ti">→</span>Ďalej</button>
+    </footer>
+  </section>
+
+  <!-- FILTRE -->
+  <section id="scrFilter" class="screen dark">
+    <header class="bar">
+      <button class="icon" data-act="filterBack" aria-label="Späť">←</button>
+      <h1>Úprava</h1>
+      <span class="spacer"></span>
+    </header>
+    <div class="preview-wrap"><canvas id="filterPreview"></canvas></div>
+    <div id="filterThumbs" class="filter-thumbs"></div>
+    <footer class="toolbar">
+      <button data-act="filterRotate"><span class="ti">↻</span>Otočiť</button>
+      <button class="primary wide" data-act="filterDone"><span class="ti">✓</span>Hotovo</button>
+    </footer>
+  </section>
+
+  <!-- DOKUMENT -->
+  <section id="scrDoc" class="screen">
+    <header class="bar">
+      <button class="icon" data-act="docBack" aria-label="Domov">←</button>
+      <h1 id="docTitle">Dokument</h1>
+      <button class="icon" data-act="docDelete" aria-label="Zmazať dokument" title="Zmazať dokument">🗑</button>
+    </header>
+    <p class="doc-meta" id="docMeta"></p>
+    <ul id="pageGrid" class="page-grid"></ul>
+    <footer class="toolbar">
+      <button data-act="addCamera"><span class="ti">＋</span>Odfotiť</button>
+      <button data-act="addGallery"><span class="ti">＋</span>Galéria</button>
+      <button class="primary wide" data-act="openExport"><span class="ti">⇩</span>Uložiť / Zdieľať</button>
+    </footer>
+  </section>
+
+  <!-- EXPORT -->
+  <div id="exportSheet" class="sheet" hidden>
+    <div class="sheet-panel">
+      <h2>Uložiť dokument</h2>
+      <div class="field">
+        <label>Formát</label>
+        <div class="seg" data-opt="format">
+          <button data-v="pdf">PDF</button>
+          <button data-v="jpg">JPG</button>
+        </div>
+      </div>
+      <div class="field" id="fieldPageSize">
+        <label>Veľkosť strany</label>
+        <div class="seg" data-opt="pageSize">
+          <button data-v="a4">A4</button>
+          <button data-v="fit">Podľa dokumentu</button>
+        </div>
+        <p class="help" id="helpPageSize"></p>
+      </div>
+      <div class="field">
+        <label>Kvalita / veľkosť súboru</label>
+        <div class="seg" data-opt="quality">
+          <button data-v="small">Malá</button>
+          <button data-v="standard">Štandard</button>
+          <button data-v="high">Vysoká</button>
+        </div>
+        <p class="help" id="helpQuality"></p>
+      </div>
+      <div id="exportResult" class="export-result" hidden>
+        <div class="file-info"><span id="exportName"></span><span id="exportSize"></span></div>
+        <div class="row">
+          <button class="primary" data-act="download">⇩ Stiahnuť</button>
+          <button data-act="share" id="btnShare">⇪ Zdieľať</button>
+        </div>
+      </div>
+      <div class="row">
+        <button data-act="closeExport">Zavrieť</button>
+        <button class="primary" data-act="buildExport" id="btnBuild">Vytvoriť súbor</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- prekrytie počas spracovania -->
+  <div id="busy" class="busy" hidden><div class="spinner"></div><p id="busyText">Spracúvam…</p></div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/pdf-lib.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
